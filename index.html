@@ -1,87 +1,51 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SiiObott Motion Generator</title>
+<title>SiiObott Video Maker</title>
 <style>
-body{margin:0;background:#0f172a;color:white;font-family:Arial;text-align:center;padding:18px}
-canvas{width:min(1100px,96vw);aspect-ratio:16/9;background:#020617;border-radius:14px;box-shadow:0 10px 40px #0008}
-button{padding:13px 20px;margin:6px;border:0;border-radius:12px;font-size:17px;font-weight:bold;cursor:pointer;background:#1e293b;color:white}
-button.active{background:#0066ff}
-#download{background:#00a651;font-size:19px}
-p{color:#cbd5e1}
+body{margin:0;background:#0f172a;color:#fff;font-family:Arial;text-align:center;padding:18px}
+canvas{width:min(1000px,96vw);aspect-ratio:16/9;background:#020617;border-radius:14px}
+textarea{width:min(1000px,96vw);height:180px;background:#020617;color:#7dd3fc;border:2px solid #0066ff;border-radius:12px;padding:14px;font-size:15px;box-sizing:border-box}
+button{padding:15px 28px;margin:12px;border:0;border-radius:12px;font-size:19px;font-weight:bold;cursor:pointer;background:#00a651;color:#fff}
+#status{color:#cbd5e1;font-size:18px}
 </style></head><body>
-<h1>SiiObott Motion Generator</h1>
-<p>Pilih template, terus download. Buat Adobe: 1920x1080, 10 detik, tanpa tulisan/logo.</p>
-<div>
-<button class="tpl active" data-t="particles">🔵 Partikel Biru</button>
-<button class="tpl" data-t="gradient">🌈 Gradient Bergerak</button>
-<button class="tpl" data-t="grid">💠 Grid Teknologi</button>
-</div>
+<h1>🎬 SiiObott Video Maker</h1>
+<p>Tempel kode dari saya di kotak ini, terus klik tombol hijau.</p>
+<textarea id="kode" placeholder="Tempel JavaScript di sini sayang..."></textarea>
+<div><button id="run">▶ Jalankan & Download Video</button></div>
 <canvas id="cv" width="1920" height="1080"></canvas>
-<div><button id="download">⬇ Download Video Adobe 10 Detik</button></div>
 <p id="status">Siap sayang</p>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const statusEl=document.getElementById('status');
-let template='particles',start=performance.now();
-let parts=[];
-for(let i=0;i<160;i++){
- let seed=Math.sin(i*999.7)*10000,seed2=Math.sin(i*471.3)*10000;
- parts.push({x:(seed-Math.floor(seed))*1920,y:(seed2-Math.floor(seed2))*1080,r:1.2+(i%5),p:i*1.37,o:.3+(i%7)/10});
+let drawFn=null,start=performance.now();
+function loop(now){
+ if(drawFn){
+  let t=((now-start)/1000)%10;
+  drawFn(ctx,t,t/10*Math.PI*2);
+ }
+ requestAnimationFrame(loop);
 }
-document.querySelectorAll('.tpl').forEach(b=>b.onclick=()=>{
- document.querySelectorAll('.tpl').forEach(x=>x.classList.remove('active'));
- b.classList.add('active');template=b.dataset.t;start=performance.now();
- statusEl.textContent='Template: '+b.textContent;
-});
-function draw(now){
- let t=((now-start)/1000)%10,phase=t/10*Math.PI*2;
- if(template==='particles'){
-  let g=ctx.createLinearGradient(0,0,1920,1080);
-  g.addColorStop(0,'#020617');g.addColorStop(.55,'#062a6b');g.addColorStop(1,'#001233');
-  ctx.fillStyle=g;ctx.fillRect(0,0,1920,1080);
-  for(let p of parts){
-   let x=p.x+Math.sin(phase+p.p)*70,y=p.y+Math.cos(phase*.9+p.p)*45;
-   ctx.beginPath();ctx.arc(x,y,p.r,0,6.29);
-   ctx.fillStyle='rgba(125,211,252,'+p.o+')';
-   ctx.shadowColor='#38bdf8';ctx.shadowBlur=20;ctx.fill();
-  }
-  ctx.shadowBlur=0;
- }
- if(template==='gradient'){
-  let x=960+Math.sin(phase)*650,y=540+Math.cos(phase)*320;
-  let g=ctx.createRadialGradient(x,y,50,960,540,1250);
-  g.addColorStop(0,'#7c3aed');g.addColorStop(.45,'#db2777');g.addColorStop(1,'#0ea5e9');
-  ctx.fillStyle=g;ctx.fillRect(0,0,1920,1080);
- }
- if(template==='grid'){
-  ctx.fillStyle='#020b1f';ctx.fillRect(0,0,1920,1080);
-  ctx.strokeStyle='rgba(56,189,248,.35)';ctx.lineWidth=2;
-  let off=(t/10)*96;
-  for(let x=-96+off;x<1920;x+=96){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1080);ctx.stroke()}
-  for(let y=-96+off;y<1080;y+=96){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1920,y);ctx.stroke()}
-  for(let p of parts.slice(0,70)){
-   ctx.beginPath();ctx.arc(p.x,p.y,3,0,6.29);
-   ctx.fillStyle='rgba(125,211,252,'+(.4+.6*Math.abs(Math.sin(phase+p.p)))+')';ctx.fill();
-  }
- }
- requestAnimationFrame(draw);
-}
-requestAnimationFrame(draw);
-document.getElementById('download').onclick=()=>{
+requestAnimationFrame(loop);
+function buatVideo(nama,fn){
+ drawFn=fn;start=performance.now();
  let type=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
  let chunks=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:20000000});
  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  rec.onstop=()=>{
   let ext=type.includes('mp4')?'mp4':'webm';
   let a=document.createElement('a');
-  a.download=template+'-background-1920x1080.'+ext;
+  a.download=nama+'.'+ext;
   a.href=URL.createObjectURL(new Blob(chunks,{type}));a.click();
-  statusEl.textContent='✅ Jadi format '+ext.toUpperCase()+', cek download sayang';
+  statusEl.textContent='✅ Jadi '+nama+'.'+ext+' sayang, cek download';
  };
- start=performance.now();rec.start(200);
+ rec.start(200);
  let n=10;statusEl.textContent='🔴 Merekam 10 detik, diemin aja ya';
  let timer=setInterval(()=>{n--;if(n>0)statusEl.textContent='🔴 Merekam... '+n+' detik';else clearInterval(timer)},1000);
  setTimeout(()=>rec.stop(),10000);
+}
+document.getElementById('run').onclick=()=>{
+ try{eval(document.getElementById('kode').value)}
+ catch(e){alert('Kode error sayang: '+e.message)}
 };
 </script></body></html>
