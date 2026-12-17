@@ -3,83 +3,85 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SiiObott Motion Generator</title>
 <style>
-body{font-family:Arial;background:#111827;color:#fff;text-align:center;margin:0;padding:20px}
-input,select,button{padding:12px;margin:5px;border-radius:10px;border:0;font-size:16px}
-button{background:#22c55e;color:#fff;font-weight:bold;cursor:pointer}
-canvas{width:min(960px,95vw);background:#fff;border-radius:16px;margin-top:15px}
+body{margin:0;background:#0f172a;color:white;font-family:Arial;text-align:center;padding:18px}
+canvas{width:min(1100px,96vw);aspect-ratio:16/9;background:#020617;border-radius:14px;box-shadow:0 10px 40px #0008}
+button{padding:13px 20px;margin:6px;border:0;border-radius:12px;font-size:17px;font-weight:bold;cursor:pointer;background:#1e293b;color:white}
+button.active{background:#0066ff}
+#download{background:#00a651;font-size:19px}
+p{color:#cbd5e1}
 </style></head><body>
-<h1>🎬 SiiObott Motion Generator</h1>
-<p>Generate video, gambar, dan vector. Bukan AI, ini JavaScript.</p>
-<input id="title" value="SiiObott Studio">
-<input id="sub" value="Motion • Video • Vector">
-<select id="theme">
-<option value="shop">🎬 SiiObott Studio</option>
-<option value="money">💰 Duit / Investasi</option>
-<option value="tech">💻 Teknologi</option>
-<option value="health">❤️ Kesehatan</option>
-</select>
-<input type="color" id="color" value="#2563eb">
-<br>
-<button onclick="play()">▶ Generate / Play</button>
-<button onclick="downloadPNG()">⬇ PNG</button>
-<button onclick="downloadSVG()">⬇ SVG Vector</button>
-<button onclick="recordVideo()">⬇ Video WebM</button>
-<br><canvas id="c" width="1920" height="1080"></canvas>
+<h1>SiiObott Motion Generator</h1>
+<p>Pilih template, terus download. Buat Adobe: 1920x1080, 10 detik, tanpa tulisan/logo.</p>
+<div>
+<button class="tpl active" data-t="particles">🔵 Partikel Biru</button>
+<button class="tpl" data-t="gradient">🌈 Gradient Bergerak</button>
+<button class="tpl" data-t="grid">💠 Grid Teknologi</button>
+</div>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<div><button id="download">⬇ Download Video Adobe 10 Detik</button></div>
+<p id="status">Siap sayang</p>
 <script>
-const cv=document.getElementById('c'),x=cv.getContext('2d');
-let start=performance.now();
-const icons={shop:['🎬','✨','🚀','🎨'],money:['💰','📈','🪙','🏦'],tech:['💻','📱','☁️','🤖'],health:['❤️','🏃','🥗','💊']};
-function ease(t){return 1-Math.pow(1-t,3)}
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const statusEl=document.getElementById('status');
+let template='particles',start=performance.now();
+let parts=[];
+for(let i=0;i<160;i++){
+ let seed=Math.sin(i*999.7)*10000,seed2=Math.sin(i*471.3)*10000;
+ parts.push({x:(seed-Math.floor(seed))*1920,y:(seed2-Math.floor(seed2))*1080,r:1.2+(i%5),p:i*1.37,o:.3+(i%7)/10});
+}
+document.querySelectorAll('.tpl').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tpl').forEach(x=>x.classList.remove('active'));
+ b.classList.add('active');template=b.dataset.t;start=performance.now();
+ statusEl.textContent='Template: '+b.textContent;
+});
 function draw(now){
- let t=((now-start)/1000)%6, col=color.value, th=theme.value;
- x.fillStyle='#f8fafc';x.fillRect(0,0,1920,1080);
- x.fillStyle=col;x.globalAlpha=.12;
- x.beginPath();x.arc(1700,120,420,0,7);x.fill();
- x.beginPath();x.arc(120,980,360,0,7);x.fill();x.globalAlpha=1;
- let p=ease(Math.min(t/1,1));
- x.save();x.translate(960,300);x.scale(p,p);
- x.fillStyle='#111827';x.font='bold 120px Arial';x.textAlign='center';
- x.fillText(title.value,0,0);
- x.font='52px Arial';x.fillStyle='#64748b';x.fillText(sub.value,0,95);x.restore();
- icons[th].forEach((ic,i)=>{
-  let q=ease(Math.max(0,Math.min((t-.6-i*.35)/.7,1)));
-  let px=480+i*320, py=690+Math.sin(t*2+i)*18-(1-q)*220;
-  x.save();x.translate(px,py);x.scale(q,q);
-  x.fillStyle='#fff';x.shadowColor='#0003';x.shadowBlur=35;
-  x.beginPath();x.roundRect(-120,-120,240,240,45);x.fill();
-  x.shadowBlur=0;x.font='120px Arial';x.textAlign='center';x.textBaseline='middle';
-  x.fillText(ic,0,10);x.restore();
- });
- let bar=ease(Math.max(0,Math.min((t-2.2)/1.4,1)));
- x.fillStyle='#e2e8f0';x.beginPath();x.roundRect(560,920,800,34,20);x.fill();
- x.fillStyle=col;x.beginPath();x.roundRect(560,920,800*bar,34,20);x.fill();
+ let t=((now-start)/1000)%10,phase=t/10*Math.PI*2;
+ if(template==='particles'){
+  let g=ctx.createLinearGradient(0,0,1920,1080);
+  g.addColorStop(0,'#020617');g.addColorStop(.55,'#062a6b');g.addColorStop(1,'#001233');
+  ctx.fillStyle=g;ctx.fillRect(0,0,1920,1080);
+  for(let p of parts){
+   let x=p.x+Math.sin(phase+p.p)*70,y=p.y+Math.cos(phase*.9+p.p)*45;
+   ctx.beginPath();ctx.arc(x,y,p.r,0,6.29);
+   ctx.fillStyle='rgba(125,211,252,'+p.o+')';
+   ctx.shadowColor='#38bdf8';ctx.shadowBlur=20;ctx.fill();
+  }
+  ctx.shadowBlur=0;
+ }
+ if(template==='gradient'){
+  let x=960+Math.sin(phase)*650,y=540+Math.cos(phase)*320;
+  let g=ctx.createRadialGradient(x,y,50,960,540,1250);
+  g.addColorStop(0,'#7c3aed');g.addColorStop(.45,'#db2777');g.addColorStop(1,'#0ea5e9');
+  ctx.fillStyle=g;ctx.fillRect(0,0,1920,1080);
+ }
+ if(template==='grid'){
+  ctx.fillStyle='#020b1f';ctx.fillRect(0,0,1920,1080);
+  ctx.strokeStyle='rgba(56,189,248,.35)';ctx.lineWidth=2;
+  let off=(t/10)*96;
+  for(let x=-96+off;x<1920;x+=96){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,1080);ctx.stroke()}
+  for(let y=-96+off;y<1080;y+=96){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(1920,y);ctx.stroke()}
+  for(let p of parts.slice(0,70)){
+   ctx.beginPath();ctx.arc(p.x,p.y,3,0,6.29);
+   ctx.fillStyle='rgba(125,211,252,'+(.4+.6*Math.abs(Math.sin(phase+p.p)))+')';ctx.fill();
+  }
+ }
  requestAnimationFrame(draw);
 }
-function play(){start=performance.now()}
-function downloadPNG(){let a=document.createElement('a');a.download='motion.png';a.href=cv.toDataURL('image/png');a.click()}
-function downloadSVG(){
- let s=`<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><rect width="100%" height="100%" fill="#f8fafc"/><text x="960" y="330" font-family="Arial" font-size="120" font-weight="bold" text-anchor="middle">${title.value}</text><text x="960" y="430" font-family="Arial" font-size="52" fill="#64748b" text-anchor="middle">${sub.value}</text><text x="960" y="730" font-size="180" text-anchor="middle">${icons[theme.value].join(' ')}</text></svg>`;
- let a=document.createElement('a');a.download='vector.svg';a.href=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));a.click();
-}
-function recordVideo(){
- play();let chunks=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
- rec.ondataavailable=e=>chunks.push(e.data);
- rec.onstop=()=>{let a=document.createElement('a');a.download='motion.webm';a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.click()};
- rec.start();setTimeout(()=>rec.stop(),6000);alert('Merekam 6 detik, tunggu ya...');
-}
 requestAnimationFrame(draw);
-</script>
-<script>
-function recordVideo(){
- try{
-  play();
-  let type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
-  let chunks=[],rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type}:undefined);
-  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-  rec.onstop=()=>{let ext=type&&type.includes('mp4')?'mp4':'webm';let a=document.createElement('a');a.download='siiobott-motion.'+ext;a.href=URL.createObjectURL(new Blob(chunks,{type:type||'video/webm'}));document.body.appendChild(a);a.click();a.remove();alert('Video jadi sayang, cek download ya')};
-  rec.start(200);
-  alert('Merekam 6 detik, tunggu ya jangan klik apa-apa');
-  setTimeout(()=>rec.stop(),6000);
- }catch(e){alert('Error: '+e.message)}
-}
+document.getElementById('download').onclick=()=>{
+ let type=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+ let chunks=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:20000000});
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{
+  let ext=type.includes('mp4')?'mp4':'webm';
+  let a=document.createElement('a');
+  a.download=template+'-background-1920x1080.'+ext;
+  a.href=URL.createObjectURL(new Blob(chunks,{type}));a.click();
+  statusEl.textContent='✅ Jadi format '+ext.toUpperCase()+', cek download sayang';
+ };
+ start=performance.now();rec.start(200);
+ let n=10;statusEl.textContent='🔴 Merekam 10 detik, diemin aja ya';
+ let timer=setInterval(()=>{n--;if(n>0)statusEl.textContent='🔴 Merekam... '+n+' detik';else clearInterval(timer)},1000);
+ setTimeout(()=>rec.stop(),10000);
+};
 </script></body></html>
