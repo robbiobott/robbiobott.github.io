@@ -51,8 +51,13 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 function downloadFile(nama,blob){
- let a=document.createElement('a');
- a.download=nama;a.href=URL.createObjectURL(blob);a.click();
+document.getElementById('btnDl')?.remove();
+let a=document.createElement('a');
+a.id='btnDl';a.download=nama;a.href=URL.createObjectURL(blob);
+a.textContent='⬇ DOWNLOAD '+nama;
+a.style.cssText='display:block;margin:16px auto;padding:18px 28px;background:#22c55e;color:#fff;font-size:20px;font-weight:bold;text-align:center;border-radius:14px;text-decoration:none;max-width:90%';
+statusEl.after(a);
+a.scrollIntoView({behavior:'smooth'});
 }
 function buatVideo(nama,fn){
  previewSvg.style.display='none';cv.style.display='inline-block';
