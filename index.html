@@ -29,7 +29,7 @@ const statusEl=document.getElementById('status');
 const petunjuk=document.getElementById('petunjuk');
 const runBtn=document.getElementById('run');
 const previewSvg=document.getElementById('previewSvg');
-let mode='video',drawFn=null,start=performance.now();
+let mode='video',drawFn=null,start=performance.now(),sudahDownload=false;
 const teks={
  video:['Mode Video: tempel JavaScript video dari saya, klik tombol hijau, tunggu 10 detik.','▶ Jalankan & Download Video'],
  gambar:['Mode Gambar: tempel JavaScript gambar dari saya, klik tombol hijau, langsung jadi PNG.','▶ Jalankan & Download Gambar'],
@@ -51,6 +51,7 @@ function loop(now){
 }
 requestAnimationFrame(loop);
 function downloadFile(nama,blob){
+sudahDownload=true;
 document.getElementById('btnDl')?.remove();
 let a=document.createElement('a');
 a.id='btnDl';a.download=nama;a.href=URL.createObjectURL(blob);
@@ -92,7 +93,20 @@ function buatVector(nama,svg){
  statusEl.textContent='✅ Jadi '+nama+'.svg sayang, cek download';
 }
 runBtn.onclick=()=>{
- try{eval(document.getElementById('kode').value)}
+ try{
+  sudahDownload=false;
+  document.getElementById('btnDl')?.remove();
+  if(mode==='gambar'){drawFn=null;ctx.clearRect(0,0,1920,1080)}
+  eval(document.getElementById('kode').value);
+  if(mode==='gambar'&&!sudahDownload){
+   setTimeout(()=>{
+    cv.toBlob(b=>{
+     downloadFile('gambar.png',b);
+     statusEl.textContent='✅ Jadi gambar.png sayang, klik tombol download di bawah';
+    },'image/png');
+   },300);
+  }
+ }
  catch(e){alert('Kode error sayang: '+e.message)}
 };
 </script></body></html>
