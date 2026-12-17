@@ -10,10 +10,10 @@ canvas{width:min(960px,95vw);background:#fff;border-radius:16px;margin-top:15px}
 </style></head><body>
 <h1>🎬 SiiObott Motion Generator</h1>
 <p>Generate video, gambar, dan vector. Bukan AI, ini JavaScript.</p>
-<input id="title" value="Online Shopping">
-<input id="sub" value="Fast • Easy • Secure">
+<input id="title" value="SiiObott Studio">
+<input id="sub" value="Motion • Video • Vector">
 <select id="theme">
-<option value="shop">🛒 Jualan Online</option>
+<option value="shop">🎬 SiiObott Studio</option>
 <option value="money">💰 Duit / Investasi</option>
 <option value="tech">💻 Teknologi</option>
 <option value="health">❤️ Kesehatan</option>
@@ -28,7 +28,7 @@ canvas{width:min(960px,95vw);background:#fff;border-radius:16px;margin-top:15px}
 <script>
 const cv=document.getElementById('c'),x=cv.getContext('2d');
 let start=performance.now();
-const icons={shop:['🛒','📦','💳','🚚'],money:['💰','📈','🪙','🏦'],tech:['💻','📱','☁️','🤖'],health:['❤️','🏃','🥗','💊']};
+const icons={shop:['🎬','✨','🚀','🎨'],money:['💰','📈','🪙','🏦'],tech:['💻','📱','☁️','🤖'],health:['❤️','🏃','🥗','💊']};
 function ease(t){return 1-Math.pow(1-t,3)}
 function draw(now){
  let t=((now-start)/1000)%6, col=color.value, th=theme.value;
