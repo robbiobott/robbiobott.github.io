@@ -68,4 +68,18 @@ function recordVideo(){
  rec.start();setTimeout(()=>rec.stop(),6000);alert('Merekam 6 detik, tunggu ya...');
 }
 requestAnimationFrame(draw);
+</script>
+<script>
+function recordVideo(){
+ try{
+  play();
+  let type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+  let chunks=[],rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type}:undefined);
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=()=>{let ext=type&&type.includes('mp4')?'mp4':'webm';let a=document.createElement('a');a.download='siiobott-motion.'+ext;a.href=URL.createObjectURL(new Blob(chunks,{type:type||'video/webm'}));document.body.appendChild(a);a.click();a.remove();alert('Video jadi sayang, cek download ya')};
+  rec.start(200);
+  alert('Merekam 6 detik, tunggu ya jangan klik apa-apa');
+  setTimeout(()=>rec.stop(),6000);
+ }catch(e){alert('Error: '+e.message)}
+}
 </script></body></html>
