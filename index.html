@@ -1,42 +1,68 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SiiObott Video Maker</title>
+<title>SiiObott Maker</title>
 <style>
 body{margin:0;background:#0f172a;color:#fff;font-family:Arial;text-align:center;padding:18px}
-canvas{width:min(1000px,96vw);aspect-ratio:16/9;background:#020617;border-radius:14px}
-textarea{width:min(1000px,96vw);height:180px;background:#020617;color:#7dd3fc;border:2px solid #0066ff;border-radius:12px;padding:14px;font-size:15px;box-sizing:border-box}
-button{padding:15px 28px;margin:12px;border:0;border-radius:12px;font-size:19px;font-weight:bold;cursor:pointer;background:#00a651;color:#fff}
+canvas,img.preview{width:min(1000px,96vw);aspect-ratio:16/9;background:#020617;border-radius:14px;object-fit:contain}
+textarea{width:min(1000px,96vw);height:190px;background:#020617;color:#7dd3fc;border:2px solid #0066ff;border-radius:12px;padding:14px;font-size:15px;box-sizing:border-box}
+button{padding:14px 22px;margin:6px;border:0;border-radius:12px;font-size:18px;font-weight:bold;cursor:pointer;background:#1e293b;color:#fff}
+button.active{background:#0066ff}
+#run{background:#00a651;font-size:20px;padding:15px 30px}
 #status{color:#cbd5e1;font-size:18px}
 </style></head><body>
-<h1>🎬 SiiObott Video Maker</h1>
-<p>Tempel kode dari saya di kotak ini, terus klik tombol hijau.</p>
+<h1>🎨 SiiObott Maker</h1>
+<div>
+<button class="mode active" data-m="video">🎬 Bikin Video</button>
+<button class="mode" data-m="gambar">🖼️ Bikin Gambar</button>
+<button class="mode" data-m="vector">✒️ Bikin Vector</button>
+</div>
+<p id="petunjuk">Mode Video: tempel JavaScript video dari saya, klik tombol hijau, tunggu 10 detik.</p>
 <textarea id="kode" placeholder="Tempel JavaScript di sini sayang..."></textarea>
 <div><button id="run">▶ Jalankan & Download Video</button></div>
 <canvas id="cv" width="1920" height="1080"></canvas>
+<img id="previewSvg" class="preview" style="display:none">
 <p id="status">Siap sayang</p>
 <script>
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 const statusEl=document.getElementById('status');
-let drawFn=null,start=performance.now();
+const petunjuk=document.getElementById('petunjuk');
+const runBtn=document.getElementById('run');
+const previewSvg=document.getElementById('previewSvg');
+let mode='video',drawFn=null,start=performance.now();
+const teks={
+ video:['Mode Video: tempel JavaScript video dari saya, klik tombol hijau, tunggu 10 detik.','▶ Jalankan & Download Video'],
+ gambar:['Mode Gambar: tempel JavaScript gambar dari saya, klik tombol hijau, langsung jadi PNG.','▶ Jalankan & Download Gambar'],
+ vector:['Mode Vector: tempel JavaScript vector dari saya, klik tombol hijau, langsung jadi SVG.','▶ Jalankan & Download Vector']
+};
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));
+ b.classList.add('active');mode=b.dataset.m;
+ petunjuk.textContent=teks[mode][0];runBtn.textContent=teks[mode][1];
+ document.getElementById('kode').value='';
+ statusEl.textContent='Mode '+b.textContent+' siap sayang';
+});
 function loop(now){
- if(drawFn){
+ if(drawFn&&mode==='video'){
   let t=((now-start)/1000)%10;
   drawFn(ctx,t,t/10*Math.PI*2);
  }
  requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+function downloadFile(nama,blob){
+ let a=document.createElement('a');
+ a.download=nama;a.href=URL.createObjectURL(blob);a.click();
+}
 function buatVideo(nama,fn){
+ previewSvg.style.display='none';cv.style.display='inline-block';
  drawFn=fn;start=performance.now();
  let type=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
  let chunks=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:20000000});
  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
  rec.onstop=()=>{
   let ext=type.includes('mp4')?'mp4':'webm';
-  let a=document.createElement('a');
-  a.download=nama+'.'+ext;
-  a.href=URL.createObjectURL(new Blob(chunks,{type}));a.click();
+  downloadFile(nama+'.'+ext,new Blob(chunks,{type}));
   statusEl.textContent='✅ Jadi '+nama+'.'+ext+' sayang, cek download';
  };
  rec.start(200);
@@ -44,7 +70,23 @@ function buatVideo(nama,fn){
  let timer=setInterval(()=>{n--;if(n>0)statusEl.textContent='🔴 Merekam... '+n+' detik';else clearInterval(timer)},1000);
  setTimeout(()=>rec.stop(),10000);
 }
-document.getElementById('run').onclick=()=>{
+function buatGambar(nama,fn){
+ previewSvg.style.display='none';cv.style.display='inline-block';
+ drawFn=null;ctx.clearRect(0,0,1920,1080);fn(ctx);
+ cv.toBlob(b=>{
+  downloadFile(nama+'.png',b);
+  statusEl.textContent='✅ Jadi '+nama+'.png sayang, cek download';
+ },'image/png');
+}
+function buatVector(nama,svg){
+ drawFn=null;
+ let blob=new Blob([svg],{type:'image/svg+xml'});
+ previewSvg.src=URL.createObjectURL(blob);
+ previewSvg.style.display='inline-block';cv.style.display='none';
+ downloadFile(nama+'.svg',blob);
+ statusEl.textContent='✅ Jadi '+nama+'.svg sayang, cek download';
+}
+runBtn.onclick=()=>{
  try{eval(document.getElementById('kode').value)}
  catch(e){alert('Kode error sayang: '+e.message)}
 };
