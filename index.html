@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robbi Motion Generator</title>
+<style>
+body{font-family:Arial;background:#111827;color:#fff;text-align:center;margin:0;padding:20px}
+input,select,button{padding:12px;margin:5px;border-radius:10px;border:0;font-size:16px}
+button{background:#22c55e;color:#fff;font-weight:bold;cursor:pointer}
+canvas{width:min(960px,95vw);background:#fff;border-radius:16px;margin-top:15px}
+</style></head><body>
+<h1>🎬 Robbi Motion Generator</h1>
+<p>Generate video, gambar, dan vector. Bukan AI, ini JavaScript.</p>
+<input id="title" value="Online Shopping">
+<input id="sub" value="Fast • Easy • Secure">
+<select id="theme">
+<option value="shop">🛒 Jualan Online</option>
+<option value="money">💰 Duit / Investasi</option>
+<option value="tech">💻 Teknologi</option>
+<option value="health">❤️ Kesehatan</option>
+</select>
+<input type="color" id="color" value="#2563eb">
+<br>
+<button onclick="play()">▶ Generate / Play</button>
+<button onclick="downloadPNG()">⬇ PNG</button>
+<button onclick="downloadSVG()">⬇ SVG Vector</button>
+<button onclick="recordVideo()">⬇ Video WebM</button>
+<br><canvas id="c" width="1920" height="1080"></canvas>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let start=performance.now();
+const icons={shop:['🛒','📦','💳','🚚'],money:['💰','📈','🪙','🏦'],tech:['💻','📱','☁️','🤖'],health:['❤️','🏃','🥗','💊']};
+function ease(t){return 1-Math.pow(1-t,3)}
+function draw(now){
+ let t=((now-start)/1000)%6, col=color.value, th=theme.value;
+ x.fillStyle='#f8fafc';x.fillRect(0,0,1920,1080);
+ x.fillStyle=col;x.globalAlpha=.12;
+ x.beginPath();x.arc(1700,120,420,0,7);x.fill();
+ x.beginPath();x.arc(120,980,360,0,7);x.fill();x.globalAlpha=1;
+ let p=ease(Math.min(t/1,1));
+ x.save();x.translate(960,300);x.scale(p,p);
+ x.fillStyle='#111827';x.font='bold 120px Arial';x.textAlign='center';
+ x.fillText(title.value,0,0);
+ x.font='52px Arial';x.fillStyle='#64748b';x.fillText(sub.value,0,95);x.restore();
+ icons[th].forEach((ic,i)=>{
+  let q=ease(Math.max(0,Math.min((t-.6-i*.35)/.7,1)));
+  let px=480+i*320, py=690+Math.sin(t*2+i)*18-(1-q)*220;
+  x.save();x.translate(px,py);x.scale(q,q);
+  x.fillStyle='#fff';x.shadowColor='#0003';x.shadowBlur=35;
+  x.beginPath();x.roundRect(-120,-120,240,240,45);x.fill();
+  x.shadowBlur=0;x.font='120px Arial';x.textAlign='center';x.textBaseline='middle';
+  x.fillText(ic,0,10);x.restore();
+ });
+ let bar=ease(Math.max(0,Math.min((t-2.2)/1.4,1)));
+ x.fillStyle='#e2e8f0';x.beginPath();x.roundRect(560,920,800,34,20);x.fill();
+ x.fillStyle=col;x.beginPath();x.roundRect(560,920,800*bar,34,20);x.fill();
+ requestAnimationFrame(draw);
+}
+function play(){start=performance.now()}
+function downloadPNG(){let a=document.createElement('a');a.download='motion.png';a.href=cv.toDataURL('image/png');a.click()}
+function downloadSVG(){
+ let s=`<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080"><rect width="100%" height="100%" fill="#f8fafc"/><text x="960" y="330" font-family="Arial" font-size="120" font-weight="bold" text-anchor="middle">${title.value}</text><text x="960" y="430" font-family="Arial" font-size="52" fill="#64748b" text-anchor="middle">${sub.value}</text><text x="960" y="730" font-size="180" text-anchor="middle">${icons[theme.value].join(' ')}</text></svg>`;
+ let a=document.createElement('a');a.download='vector.svg';a.href=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'}));a.click();
+}
+function recordVideo(){
+ play();let chunks=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:'video/webm'});
+ rec.ondataavailable=e=>chunks.push(e.data);
+ rec.onstop=()=>{let a=document.createElement('a');a.download='motion.webm';a.href=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));a.click()};
+ rec.start();setTimeout(()=>rec.stop(),6000);alert('Merekam 6 detik, tunggu ya...');
+}
+requestAnimationFrame(draw);
+</script></body></html>
