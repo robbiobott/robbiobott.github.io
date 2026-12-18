@@ -1,255 +1,112 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SiiObott Studio</title>
+<title>SiiObott Maker</title>
 <style>
-*{box-sizing:border-box;font-family:Arial}
-body{margin:0;background:#0f172a;color:#fff;padding:16px}
-.card{background:#1e293b;border-radius:16px;padding:16px;margin:14px 0}
-label{display:block;font-size:13px;color:#cbd5e1;margin:12px 0 6px}
-input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#fff}
-textarea{min-height:100px}
-button{padding:12px 15px;border:0;border-radius:10px;background:#f59e0b;font-weight:bold;cursor:pointer;margin:8px 6px 0 0}
-.blue{background:#38bdf8}.green{background:#4ade80}.gray{background:#334155;color:#fff}
-.tab{background:#334155;color:#fff}.tab.on{background:#f59e0b;color:#000}
-#preview{background:#fff;color:#000;border-radius:12px;min-height:240px;overflow:hidden}
-#preview svg,#preview img,#preview video{width:100%;display:block}
-#status{color:#4ade80;margin-top:10px;white-space:pre-wrap}
-#error{color:#f87171;margin-top:10px;white-space:pre-wrap}
+body{margin:0;background:#0f172a;color:#fff;font-family:Arial;text-align:center;padding:18px}
+canvas,img.preview{width:min(1000px,96vw);aspect-ratio:16/9;background:#020617;border-radius:14px;object-fit:contain}
+textarea{width:min(1000px,96vw);height:190px;background:#020617;color:#7dd3fc;border:2px solid #0066ff;border-radius:12px;padding:14px;font-size:15px;box-sizing:border-box}
+button{padding:14px 22px;margin:6px;border:0;border-radius:12px;font-size:18px;font-weight:bold;cursor:pointer;background:#1e293b;color:#fff}
+button.active{background:#0066ff}
+#run{background:#00a651;font-size:20px;padding:15px 30px}
+#status{color:#cbd5e1;font-size:18px}
 </style></head><body>
-<h1>🎨 SiiObott Studio</h1>
-<p>Video • Gambar • Vector • Gemini / ChatGPT</p>
-<button class="tab on" id="tab-video" onclick="setType('video')">🎬 Video</button>
-<button class="tab" id="tab-image" onclick="setType('image')">🖼️ Gambar</button>
-<button class="tab" id="tab-vector" onclick="setType('vector')">🎨 Vector</button>
-<div class="card">
-<label>Pakai AI apa?</label>
-<select id="provider"><option value="gemini">Gemini</option><option value="openai">ChatGPT / OpenAI</option></select>
-<label>Gemini API Key</label><input id="gkey" type="password" placeholder="AIza...">
-<label>ChatGPT API Key</label><input id="okey" type="password" placeholder="sk-...">
+<h1>🎨 SiiObott Maker</h1>
+<div>
+<button class="mode active" data-m="video">🎬 Bikin Video</button>
+<button class="mode" data-m="gambar">🖼️ Bikin Gambar</button>
+<button class="mode" data-m="vector">✒️ Bikin Vector</button>
 </div>
-<div class="card">
-<label>Ide / tema</label>
-<input id="idea" placeholder="cute panda eating bamboo in forest">
-<label>Style</label>
-<select id="style"><option>cute kawaii flat design</option><option>children storybook</option><option>pastel cartoon</option><option>cinematic realistic</option></select>
-<label>Ukuran</label>
-<select id="ratio"><option>16:9 landscape</option><option>9:16 vertical</option><option>1:1 square</option></select>
-<label>Durasi video</label>
-<select id="dur"><option>5 detik</option><option>10 detik</option><option>15 detik</option></select>
-<button onclick="buatPrompt()">Buat Prompt</button>
-<button class="gray" onclick="copyId('prompt')">Copy Prompt</button>
-<label>Prompt</label><textarea id="prompt"></textarea>
-<button class="blue" onclick="generate()">✨ Generate Langsung</button>
-<div id="status"></div><div id="error"></div>
-</div><div class="card">
-<label>Hasil dari Gemini / ChatGPT (paste manual di sini)</label>
-<textarea id="code" placeholder="Paste kode SVG atau function buatVector()"></textarea>
-<button onclick="preview()">Preview</button>
-<button class="green" onclick="downloadSVG()">Download SVG</button>
-<button class="green" onclick="downloadPNG()">Download PNG</button>
-<label>Preview</label><div id="preview">Belum ada hasil</div>
-</div>
-<div class="card">
-<h3>Metadata Adobe Stock</h3>
-<button class="blue" onclick="metadata()">✨ Generate Metadata</button>
-<label>Title</label><textarea id="title"></textarea>
-<button class="gray" onclick="copyId('title')">Copy Title</button>
-<label>Description</label><textarea id="desc"></textarea>
-<button class="gray" onclick="copyId('desc')">Copy Description</button>
-<label>Category</label><input id="cat">
-<label>Keywords 49</label><textarea id="kw"></textarea>
-<button class="gray" onclick="copyId('kw')">Copy Keywords</button>
-<div id="kwc"></div>
-</div>
+<p id="petunjuk">Mode Video: tempel JavaScript video dari saya, klik tombol hijau, tunggu 10 detik.</p>
+<textarea id="kode" placeholder="Tempel JavaScript di sini sayang..."></textarea>
+<div><button id="run">▶ Jalankan & Download Video</button></div>
+<canvas id="cv" width="1920" height="1080"></canvas>
+<img id="previewSvg" class="preview" style="display:none">
+<p id="status">Siap sayang</p>
 <script>
-let type='video',currentSVG='',currentImg='';
-['gkey','okey'].forEach(id=>{
-  document.getElementById(id).value=localStorage.getItem(id)||'';
-  document.getElementById(id).oninput=e=>localStorage.setItem(id,e.target.value);
-});
-function setType(t){type=t;
-  ['video','image','vector'].forEach(x=>document.getElementById('tab-'+x).classList.toggle('on',x===t));
-  buatPrompt();
-}
-function val(id){return document.getElementById(id).value.trim()}
-function status(t){document.getElementById('status').textContent=t}
-function error(t){document.getElementById('error').textContent=t}
-function copyId(id){let e=document.getElementById(id);e.select();navigator.clipboard.writeText(e.value);status('Ke-copy: '+id)}
-function buatPrompt(){
-  let idea=val('idea'),style=val('style'),ratio=val('ratio'),dur=val('dur');
-  if(!idea)return;
-  let p='';
-  if(type==='video')p=`Create a ${dur} ${ratio} stock video: ${idea}. Style: ${style}. Smooth slow camera movement, seamless loop, bright clean lighting, no text, no watermark, no logo, high quality, suitable for Adobe Stock. Describe scene, subject movement, camera movement, lighting and mood in detail.`;
-  if(type==='image')p=`Create a ${ratio} image: ${idea}. Style: ${style}. Clean composition, bright colors, lots of detail, no text, no watermark, no logo, suitable for Adobe Stock.`;
-  if(type==='vector')p=`Create a ${style} vector illustration: ${idea}. One complete scene, ${ratio}. Return ONLY JavaScript code, no markdown, no explanation, in this format:\nfunction buatVector(){return \`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1350" width="1800" height="1350">...</svg>\`;}\nUse only rect, circle, ellipse, path, polygon. No text, no external image, no font. Cute clean faces, objects must not overlap faces, fill whole canvas, detailed background and foreground.`;
-  document.getElementById('prompt').value=p;
-  status('Prompt '+type+' jadi.');
-}
-function extractSVG(code){
-  code=code.replace(/```javascript|```js|```svg|```/g,'').trim();
-  if(code.includes('function')){
-    let m=code.match(/function\s+([A-Za-z_$][\w$]*)\s*\(/);
-    if(m){let r=new Function(code+'\nreturn '+m[1]+'();')();
-      let s=String(r).match(/<svg[\s\S]*<\/svg>/i);return s?s[0]:String(r);}
-  }
-  let s=code.match(/<svg[\s\S]*<\/svg>/i);
-  if(s)return s[0];
-  throw new Error('SVG tidak ketemu, paste kode SVG / function buatVector()');
-}
-function preview(){error('');
-  try{currentSVG=extractSVG(val('code'));
-    document.getElementById('preview').innerHTML=currentSVG;
-    status('Preview berhasil.');
-  }catch(e){error('Error: '+e.message)}
-}
-function fname(ext){return (val('idea').toLowerCase().replace(/[^a-z0-9]+/g,'-')||'siiobott')+'-'+type+'.'+ext}
-function downloadSVG(){if(!currentSVG)preview();if(!currentSVG)return;
-  let a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([currentSVG],{type:'image/svg+xml'}));
-  a.download=fname('svg');a.click();
-}
-function downloadPNG(){
-  let a=document.createElement('a');
-  if(currentImg){a.href=currentImg;a.download=fname('png');a.click();return;}
-  if(!currentSVG)preview();if(!currentSVG)return;
-  let img=new Image();
-  img.onload=()=>{let c=document.createElement('canvas');c.width=3600;c.height=2700;
-    c.getContext('2d').drawImage(img,0,0,3600,2700);
-    a.href=c.toDataURL('image/png');a.download=fname('png');a.click();};
-  img.src=URL.createObjectURL(new Blob([currentSVG],{type:'image/svg+xml'}));
-}async function callAI(prompt){
-  let provider=val('provider');
-  if(provider==='gemini'){
-    if(!val('gkey'))throw new Error('Isi Gemini API Key dulu');
-    let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key='+val('gkey'),{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
-    let d=await r.json();
-    if(d.error)throw new Error(d.error.message);
-    return d.candidates[0].content.parts.map(p=>p.text||'').join('');
-  }else{
-    if(!val('okey'))throw new Error('Isi ChatGPT API Key dulu');
-    let r=await fetch('https://api.openai.com/v1/chat/completions',{
-      method:'POST',
-      headers:{'Content-Type':'application/json','Authorization':'Bearer '+val('okey')},
-      body:JSON.stringify({model:'gpt-4o-mini',messages:[{role:'user',content:prompt}]})});
-    let d=await r.json();
-    if(d.error)throw new Error(d.error.message);
-    return d.choices[0].message.content;
-  }
-}
-async function generate(){
-  error('');if(!val('prompt'))buatPrompt();
-  if(type==='video'){
-    status('Video: prompt sudah jadi, copy paste ke Flow / Veo / Kling ya. Web ini belum bisa render video langsung.');
-    return;
-  }
-  status('Lagi generate '+type+'... tunggu bentar');
-  try{
-    if(type==='vector'){
-      let result=await callAI(val('prompt'));
-      document.getElementById('code').value=result;
-      preview();
-    }
-    if(type==='image'){
-      if(val('provider')==='openai'){
-        if(!val('okey'))throw new Error('Isi ChatGPT API Key dulu');
-        let r=await fetch('https://api.openai.com/v1/images/generations',{
-          method:'POST',
-          headers:{'Content-Type':'application/json','Authorization':'Bearer '+val('okey')},
-          body:JSON.stringify({model:'gpt-image-1',prompt:val('prompt'),size:'1536x1024'})});
-        let d=await r.json();
-        if(d.error)throw new Error(d.error.message);
-        currentImg='data:image/png;base64,'+d.data[0].b64_json;
-      }else{
-        if(!val('gkey'))throw new Error('Isi Gemini API Key dulu');
-        let r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent?key='+val('gkey'),{
-          method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({contents:[{parts:[{text:val('prompt')}]}]})});
-        let d=await r.json();
-        if(d.error)throw new Error(d.error.message);
-        let part=d.candidates[0].content.parts.find(p=>p.inlineData);
-        if(!part)throw new Error('Gemini tidak mengembalikan gambar, coba lagi / ganti provider');
-        currentImg='data:'+part.inlineData.mimeType+';base64,'+part.inlineData.data;
-      }
-      document.getElementById('preview').innerHTML='<img src="'+currentImg+'">';
-      status('Gambar jadi. Klik Download PNG.');
-    }
-  }catch(e){error('Error: '+e.message)}
-}
-async function metadata(){
-  error('');if(!val('idea')){alert('Isi ide dulu');return;}
-  status('Lagi bikin metadata...');
-  let prompt=`Buat metadata Adobe Stock untuk ${type} tema: ${val('idea')}. Return ONLY JSON valid no markdown: {"title":"...","description":"...","category":"Animals","keywords":"a, b, c"} Title English max 70 chars. Description English 2 sentences. Category one of: Animals, Landscapes, Graphic Resources, Food, Travel, Holidays. Keywords exactly 49, English, comma separated, most important first.`;
-  try{
-    let result=await callAI(prompt);
-    let j=JSON.parse(result.replace(/```json|```/g,'').trim());
-    document.getElementById('title').value=j.title||'';
-    document.getElementById('desc').value=j.description||'';
-    document.getElementById('cat').value=j.category||'';
-    document.getElementById('kw').value=j.keywords||'';
-    let n=(j.keywords||'').split(',').filter(x=>x.trim()).length;
-    document.getElementById('kwc').textContent='Keywords: '+n+' / 49';
-    status('Metadata jadi.');
-  }catch(e){error('Error metadata: '+e.message)}
-}
-buatPrompt();
-</script>
-<button id="btnVideoAnim" style="position:fixed;right:16px;bottom:16px;z-index:9999;background:#7c3aed;color:#fff;border:0;padding:14px 18px;border-radius:999px;font-weight:bold;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3)">🎬 Generate Video Animasi</button>
-<script>
-document.getElementById('btnVideoAnim').onclick = async function(){
-  const btn = this;
-  const svg = document.querySelector('svg');
-  if(!svg){ alert('Generate vectornya dulu ya, preview-nya masih kosong'); return; }
-  let dur = 5;
-  document.querySelectorAll('select').forEach(s=>{
-    const v = parseInt(s.value);
-    if(v===5 || v===10) dur = v;
-  });
-  btn.disabled = true;
-  const xml = new XMLSerializer().serializeToString(svg);
-  const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
-  await img.decode();
-  const c = document.createElement('canvas');
-  c.width = 1280; c.height = 720;
-  const x = c.getContext('2d');
-  const stream = c.captureStream(30);
-  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-  const rec = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:8000000});
-  const chunks = [];
-  rec.ondataavailable = e => chunks.push(e.data);
-  rec.onstop = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
-    a.download = 'siiobott-video.webm';
-    a.click();
-    btn.disabled = false;
-    btn.textContent = '🎬 Generate Video Animasi';
-  };
-  rec.start();
-  const start = performance.now();
-  (function frame(now){
-    const t = (now - start) / 1000;
-    if(t >= dur){ rec.stop(); return; }
-    btn.textContent = '⏺ Merekam ' + Math.ceil(dur - t) + ' detik...';
-    const zoom = 1 + Math.sin(t / dur * Math.PI) * 0.08;
-    const bounce = Math.abs(Math.sin(t * 3)) * -18;
-    const sway = Math.sin(t * 1.5) * 10;
-    x.fillStyle = '#ffffff';
-    x.fillRect(0,0,1280,720);
-    const w = 1280 * zoom, h = 720 * zoom;
-    x.drawImage(img, (1280-w)/2 + sway, (720-h)/2 + bounce, w, h);
-    x.font = '42px serif';
-    for(let i=0;i<3;i++){
-      const bx = (t*90 + i*420) % 1400 - 60;
-      const by = 120 + Math.sin(t*4 + i*2) * 35 + i*70;
-      x.fillText('🦋', bx, by);
-    }
-    requestAnimationFrame(frame);
-  })(start);
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const statusEl=document.getElementById('status');
+const petunjuk=document.getElementById('petunjuk');
+const runBtn=document.getElementById('run');
+const previewSvg=document.getElementById('previewSvg');
+let mode='video',drawFn=null,start=performance.now(),sudahDownload=false;
+const teks={
+ video:['Mode Video: tempel JavaScript video dari saya, klik tombol hijau, tunggu 10 detik.','▶ Jalankan & Download Video'],
+ gambar:['Mode Gambar: tempel JavaScript gambar dari saya, klik tombol hijau, langsung jadi PNG.','▶ Jalankan & Download Gambar'],
+ vector:['Mode Vector: tempel JavaScript vector dari saya, klik tombol hijau, langsung jadi SVG.','▶ Jalankan & Download Vector']
 };
-</script>
-  </body>
-</html>
+document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));
+ b.classList.add('active');mode=b.dataset.m;
+ petunjuk.textContent=teks[mode][0];runBtn.textContent=teks[mode][1];
+ document.getElementById('kode').value='';
+ statusEl.textContent='Mode '+b.textContent+' siap sayang';
+});
+function loop(now){
+ if(drawFn&&mode==='video'){
+  let t=((now-start)/1000)%10;
+  drawFn(ctx,t,t/10*Math.PI*2);
+ }
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+function downloadFile(nama,blob){
+sudahDownload=true;
+document.getElementById('btnDl')?.remove();
+let a=document.createElement('a');
+a.id='btnDl';a.download=nama;a.href=URL.createObjectURL(blob);
+a.textContent='⬇ DOWNLOAD '+nama;
+a.style.cssText='display:block;margin:16px auto;padding:18px 28px;background:#22c55e;color:#fff;font-size:20px;font-weight:bold;text-align:center;border-radius:14px;text-decoration:none;max-width:90%';
+statusEl.after(a);
+a.scrollIntoView({behavior:'smooth'});
+}
+function buatVideo(nama,fn){
+ previewSvg.style.display='none';cv.style.display='inline-block';
+ drawFn=fn;start=performance.now();
+ let type=['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp9','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+ let chunks=[],rec=new MediaRecorder(cv.captureStream(30),{mimeType:type,videoBitsPerSecond:20000000});
+ rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{
+  let ext=type.includes('mp4')?'mp4':'webm';
+  downloadFile(nama+'.'+ext,new Blob(chunks,{type}));
+  statusEl.textContent='✅ Jadi '+nama+'.'+ext+' sayang, cek download';
+ };
+ rec.start(200);
+ let n=10;statusEl.textContent='🔴 Merekam 10 detik, diemin aja ya';
+ let timer=setInterval(()=>{n--;if(n>0)statusEl.textContent='🔴 Merekam... '+n+' detik';else clearInterval(timer)},1000);
+ setTimeout(()=>rec.stop(),10000);
+}
+function buatGambar(nama,fn){
+ previewSvg.style.display='none';cv.style.display='inline-block';
+ drawFn=null;ctx.clearRect(0,0,1920,1080);fn(ctx);
+ cv.toBlob(b=>{
+  downloadFile(nama+'.png',b);
+  statusEl.textContent='✅ Jadi '+nama+'.png sayang, cek download';
+ },'image/png');
+}
+function buatVector(nama,svg){
+ drawFn=null;
+ let blob=new Blob([svg],{type:'image/svg+xml'});
+ previewSvg.src=URL.createObjectURL(blob);
+ previewSvg.style.display='inline-block';cv.style.display='none';
+ downloadFile(nama+'.svg',blob);
+ statusEl.textContent='✅ Jadi '+nama+'.svg sayang, cek download';
+}
+runBtn.onclick=()=>{
+ try{
+  sudahDownload=false;
+  document.getElementById('btnDl')?.remove();
+  if(mode==='gambar'){drawFn=null;ctx.clearRect(0,0,1920,1080)}
+  eval(document.getElementById('kode').value);
+  if(mode==='gambar'&&!sudahDownload){
+   setTimeout(()=>{
+    cv.toBlob(b=>{
+     downloadFile('gambar.png',b);
+     statusEl.textContent='✅ Jadi gambar.png sayang, klik tombol download di bawah';
+    },'image/png');
+   },300);
+  }
+ }
+ catch(e){alert('Kode error sayang: '+e.message)}
+};
+</script></body></html>
