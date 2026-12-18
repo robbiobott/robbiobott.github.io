@@ -196,5 +196,60 @@ async function metadata(){
 }
 buatPrompt();
 </script>
-</body>
+<button id="btnVideoAnim" style="position:fixed;right:16px;bottom:16px;z-index:9999;background:#7c3aed;color:#fff;border:0;padding:14px 18px;border-radius:999px;font-weight:bold;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3)">🎬 Generate Video Animasi</button>
+<script>
+document.getElementById('btnVideoAnim').onclick = async function(){
+  const btn = this;
+  const svg = document.querySelector('svg');
+  if(!svg){ alert('Generate vectornya dulu ya, preview-nya masih kosong'); return; }
+  let dur = 5;
+  document.querySelectorAll('select').forEach(s=>{
+    const v = parseInt(s.value);
+    if(v===5 || v===10) dur = v;
+  });
+  btn.disabled = true;
+  const xml = new XMLSerializer().serializeToString(svg);
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  await img.decode();
+  const c = document.createElement('canvas');
+  c.width = 1280; c.height = 720;
+  const x = c.getContext('2d');
+  const stream = c.captureStream(30);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+  const rec = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:8000000});
+  const chunks = [];
+  rec.ondataavailable = e => chunks.push(e.data);
+  rec.onstop = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+    a.download = 'siiobott-video.webm';
+    a.click();
+    btn.disabled = false;
+    btn.textContent = '🎬 Generate Video Animasi';
+  };
+  rec.start();
+  const start = performance.now();
+  (function frame(now){
+    const t = (now - start) / 1000;
+    if(t >= dur){ rec.stop(); return; }
+    btn.textContent = '⏺ Merekam ' + Math.ceil(dur - t) + ' detik...';
+    const zoom = 1 + Math.sin(t / dur * Math.PI) * 0.08;
+    const bounce = Math.abs(Math.sin(t * 3)) * -18;
+    const sway = Math.sin(t * 1.5) * 10;
+    x.fillStyle = '#ffffff';
+    x.fillRect(0,0,1280,720);
+    const w = 1280 * zoom, h = 720 * zoom;
+    x.drawImage(img, (1280-w)/2 + sway, (720-h)/2 + bounce, w, h);
+    x.font = '42px serif';
+    for(let i=0;i<3;i++){
+      const bx = (t*90 + i*420) % 1400 - 60;
+      const by = 120 + Math.sin(t*4 + i*2) * 35 + i*70;
+      x.fillText('🦋', bx, by);
+    }
+    requestAnimationFrame(frame);
+  })(start);
+};
+</script>
+  </body>
 </html>
